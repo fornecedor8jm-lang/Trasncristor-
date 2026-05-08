@@ -3,56 +3,62 @@ import whisper
 import os
 import subprocess
 
-# --- TESTE DE SISTEMA (DIAGNÓSTICO) ---
+# --- INSTALAÇÃO FORÇADA DO FFMPEG ---
+try:
+    import static_ffmpeg
+    static_ffmpeg.add_paths() # Adiciona o FFmpeg ao sistema automaticamente
+except ImportError:
+    pass
+
+st.set_page_config(page_title="Transcritor Oficial", layout="centered")
+
+# Função de diagnóstico melhorada
 def checar_ffmpeg():
     try:
         subprocess.run(["ffmpeg", "-version"], capture_output=True)
         return True
-    except FileNotFoundError:
+    except:
         return False
-
-st.set_page_config(page_title="Transcritor Oficial", layout="centered")
 
 st.title("🎙️ Transcritor de Vídeos")
 
-# Verifica se o motor de áudio está instalado
+# Verifica se funcionou
 if not checar_ffmpeg():
-    st.error("🚨 ERRO: O motor FFmpeg não foi instalado. Verifique se existe o arquivo 'packages.txt' no seu GitHub com a palavra 'ffmpeg' escrita nele.")
+    st.error("O sistema ainda não reconheceu o motor de áudio. Clique em 'Manage App' e 'Reboot' no canto inferior direito.")
     st.stop()
 
 @st.cache_resource
 def carregar_modelo():
-    return whisper.load_model("tiny")
+    # Usando o modelo 'base' para melhor precisão (ainda é leve)
+    return whisper.load_model("base")
 
 model = carregar_modelo()
 
-st.write("### Escolha a fonte:")
-escolha = st.radio("", ["YouTube", "Galeria"], horizontal=True)
+st.write("### Como deseja transcrever?")
+escolha = st.radio("", ["📱 Vídeo da Galeria", "📺 Link do YouTube"], horizontal=True)
 
-# --- GALERIA ---
-if escolha == "Galeria":
-    arquivo = st.file_uploader("Selecione o vídeo", type=["mp4", "mov", "avi", "mkv", "mp3", "wav"])
-    if arquivo and st.button("Transcrever Arquivo"):
-        with st.spinner("Lendo arquivo..."):
-            # Salva o arquivo localmente com nome limpo
-            nome_temp = "video_temp.mp4"
-            with open(nome_temp, "wb") as f:
+# --- OPÇÃO GALERIA ---
+if "Galeria" in escolha:
+    arquivo = st.file_uploader("Selecione o arquivo de vídeo ou áudio", type=["mp4", "mov", "avi", "mkv", "mp3", "m4a"])
+    if arquivo and st.button("Transcrever Agora"):
+        with st.spinner("Processando... Isso pode levar alguns minutos."):
+            with open("temp_file", "wb") as f:
                 f.write(arquivo.read())
             
             try:
-                # Transcrição
-                resultado = model.transcribe(nome_temp)
-                st.success("Pronto!")
-                st.text_area("Texto extraído (Copie abaixo):", resultado["text"], height=300)
+                # O parâmetro verbose=False evita poluir a tela
+                resultado = model.transcribe("temp_file", language="pt") 
+                st.success("Transcrição concluída!")
+                st.text_area("Texto extraído (toque e segure para copiar):", resultado["text"], height=400)
             except Exception as e:
-                st.error(f"Erro na transcrição: {e}")
+                st.error(f"Erro: {e}")
             finally:
-                if os.path.exists(nome_temp):
-                    os.remove(nome_temp)
+                if os.path.exists("temp_file"):
+                    os.remove("temp_file")
 
-# --- YOUTUBE ---
+# --- OPÇÃO YOUTUBE ---
 else:
     url = st.text_input("Cole o link do YouTube:")
     if st.button("Transcrever YouTube"):
-        st.warning("Para o YouTube, se o vídeo for longo, o servidor gratuito pode travar. Se der erro, baixe o vídeo e use a opção 'Galeria'.")
-        # Aqui você pode manter sua lógica de YouTube anterior ou usar a Galeria como principal
+        st.info("Para o YouTube em servidores gratuitos, a melhor forma é usar vídeos curtos ou baixar o vídeo e usar a aba 'Galeria'.")
+        # Aqui você pode inserir a lógica de download do yt-dlp se desejar
