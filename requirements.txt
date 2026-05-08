@@ -4,3 +4,4 @@ yt-dlp
 youtube-transcript-api
 setuptools-rust
 torch
+static-ffmpeg
