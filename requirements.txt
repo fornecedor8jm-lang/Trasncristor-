@@ -1,0 +1,6 @@
+streamlit
+openai-whisper
+yt-dlp
+youtube-transcript-api
+setuptools-rust
+torch
